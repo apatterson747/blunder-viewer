@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Blunder Viewer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://unpkg.com/@chessboard/cm-chessboard@8/dist/cm-chessboard.css" />
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f5f5f5; }
+    h1 { margin: 0 0 12px; font-size: 1.25rem; }
+    #cards { display: flex; flex-direction: column; gap: 16px; max-width: 640px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .board { width: 100%; max-width: 480px; margin: 0 auto; }
+    .meta { margin-top: 8px; font-size: .9rem; }
+    .meta div { margin: 2px 0; }
+    .nav { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
+    button { padding: 6px 12px; cursor: pointer; }
+    .empty { text-align: center; color: #666; margin-top: 40px; }
+  </style>
+</head>
+<body>
+  <h1>Blunder Viewer</h1>
+  <div id="nav" class="nav"></div>
+  <div id="cards"></div>
+  <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...</div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/js/chessboard-1.0.0.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/css/chessboard-1.0.0.min.css" />
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const fens = params.getAll('fen[]');
+      const played = params.getAll('played[]');
+      const best = params.getAll('best[]');
+      const evals = params.getAll('eval[]');
+      const count = fens.length;
+
+      const cardsEl = document.getElementById('cards');
+      const emptyEl = document.getElementById('empty');
+
+      if (count === 0) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      let current = 0;
+
+      function render(i) {
+        cardsEl.innerHTML = '';
+        const card = document.createElement('div');
+        card.className = 'card';
+        const boardDiv = document.createElement('div');
+        boardDiv.className = 'board';
+        boardDiv.id = 'board-' + i;
+        card.appendChild(boardDiv);
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML =
+          '<div><b>Played:</b> ' + escapeHtml(played[i] || '') + '</div>' +
+          '<div><b>Best:</b> ' + escapeHtml(best[i] || '') + '</div>' +
+          '<div><b>Eval drop:</b> ' + escapeHtml(evals[i] || '') + '</div>';
+        card.appendChild(meta);
+        cardsEl.appendChild(card);
+
+        try {
+          Chessboard(boardDiv.id, { position: fens[i], showNotation: true });
+        } catch (e) {
+          boardDiv.textContent = 'Invalid FEN: ' + fens[i];
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      }
+
+      function nav() {
+        const navEl = document.getElementById('nav');
+        navEl.innerHTML = '';
+        if (count <= 1) return;
+        const prev = document.createElement('button');
+        prev.textContent = 'Prev';
+        prev.disabled = current === 0;
+        prev.onclick = function () { current = Math.max(0, current - 1); render(current); nav(); };
+        const label = document.createElement('span');
+        label.textContent = (current + 1) + ' / ' + count;
+        label.style.alignSelf = 'center';
+        const next = document.createElement('button');
+        next.textContent = 'Next';
+        next.disabled = current === count - 1;
+        next.onclick = function () { current = Math.min(count - 1, current + 1); render(current); nav(); };
+        navEl.appendChild(prev);
+        navEl.appendChild(label);
+        navEl.appendChild(next);
+      }
+
+      render(0);
+      nav();
+    })();
+  </script>
+</body>
+</html>
