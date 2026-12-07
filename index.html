@@ -64,7 +64,11 @@
         cardsEl.appendChild(card);
 
         try {
-          Chessboard(boardDiv.id, { position: fens[i], showNotation: true });
+          Chessboard(boardDiv.id, { 
+            position: fens[i], 
+            showNotation: true,
+            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+          });
         } catch (e) {
           boardDiv.textContent = 'Invalid FEN: ' + fens[i];
         }
