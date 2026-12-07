@@ -24,12 +24,9 @@
   <div id="cards"></div>
   <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...</div>
 
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/js/chessboard-1.0.0.min.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/chessboard.js/1.0.0/css/chessboard-1.0.0.min.css" />
+  <script type="module">
+    import { Chessboard } from 'https://unpkg.com/@chessboard/cm-chessboard@8/dist/cm-chessboard.js';
 
-  <script>
     (function () {
       const params = new URLSearchParams(window.location.search);
       const fens = params.getAll('fen[]');
@@ -47,6 +44,7 @@
       }
 
       let current = 0;
+      let board = null;
 
       function render(i) {
         cardsEl.innerHTML = '';
@@ -54,7 +52,6 @@
         card.className = 'card';
         const boardDiv = document.createElement('div');
         boardDiv.className = 'board';
-        boardDiv.id = 'board-' + i;
         card.appendChild(boardDiv);
         const meta = document.createElement('div');
         meta.className = 'meta';
@@ -66,9 +63,17 @@
         cardsEl.appendChild(card);
 
         try {
-          Chessboard(boardDiv.id, { position: fens[i], showNotation: true });
+          if (board) {
+            board.destroy();
+          }
+          board = new Chessboard(boardDiv, {
+            position: fens[i],
+            style: { showCoordinates: true },
+            responsive: true
+          });
         } catch (e) {
           boardDiv.textContent = 'Invalid FEN: ' + fens[i];
+          console.error(e);
         }
       }
 
