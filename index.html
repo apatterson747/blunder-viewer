@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <title>Blunder Viewer</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="https://unpkg.com/@chessboard/cm-chessboard@8/dist/cm-chessboard.css" />
+  <link rel="stylesheet" href="lib/chessground.cburnett.css" />
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f5f5f5; }
     h1 { margin: 0 0 12px; font-size: 1.25rem; }
@@ -16,6 +16,7 @@
     .nav { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
     button { padding: 6px 12px; cursor: pointer; }
     .empty { text-align: center; color: #666; margin-top: 40px; }
+    .cg-wrap { width: 100%; max-width: 480px; margin: 0 auto; }
   </style>
 </head>
 <body>
@@ -24,9 +25,9 @@
   <div id="cards"></div>
   <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...</div>
 
-  <script type="module">
-    import { Chessboard } from 'https://unpkg.com/@chessboard/cm-chessboard@8/dist/cm-chessboard.js';
-
+  <script src="lib/chess.js"></script>
+  <script src="lib/chessground.min.js"></script>
+  <script>
     (function () {
       const params = new URLSearchParams(window.location.search);
       const fens = params.getAll('fen[]');
@@ -44,14 +45,14 @@
       }
 
       let current = 0;
-      let board = null;
+      let cg = null;
 
       function render(i) {
         cardsEl.innerHTML = '';
         const card = document.createElement('div');
         card.className = 'card';
         const boardDiv = document.createElement('div');
-        boardDiv.className = 'board';
+        boardDiv.className = 'board cg-wrap';
         card.appendChild(boardDiv);
         const meta = document.createElement('div');
         meta.className = 'meta';
@@ -63,13 +64,17 @@
         cardsEl.appendChild(card);
 
         try {
-          if (board) {
-            board.destroy();
+          if (cg) {
+            cg.destroy();
           }
-          board = new Chessboard(boardDiv, {
-            position: fens[i],
-            style: { showCoordinates: true },
-            responsive: true
+          // Validate FEN with chess.js first
+          const chess = new Chess(fens[i]);
+          cg = Chessground(boardDiv, {
+            fen: fens[i],
+            orientation: chess.turn() === 'w' ? 'white' : 'black',
+            coordinates: true,
+            movable: { free: false },
+            events: { move: function() {} }
           });
         } catch (e) {
           boardDiv.textContent = 'Invalid FEN: ' + fens[i];
