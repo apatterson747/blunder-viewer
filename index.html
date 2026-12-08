@@ -53,6 +53,7 @@
 
       let current = 0;
       let board = null;
+      let meta = null; // Module-level so click handlers can access it
 
       // State for PV navigation
       let pvState = null; // null, 'played', or 'best'
@@ -66,7 +67,7 @@
         boardDiv.className = 'board';
         boardDiv.id = 'board-' + i;
         card.appendChild(boardDiv);
-        const meta = document.createElement('div');
+        meta = document.createElement('div');
         meta.className = 'meta';
         card.appendChild(meta);
         cardsEl.appendChild(card);
@@ -81,7 +82,7 @@
           }
           // Create board with empty position first, then set position (workaround for FEN parsing bugs)
           board = Chessboard(boardDiv.id, { 
-            position: 'start', 
+            position: 'empty', 
             showNotation: true,
             pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
             orientation: orientation,
@@ -89,7 +90,9 @@
             snapbackSpeed: 200,
             snapSpeed: 100
           });
-          board.position(fens[i]);
+          // Use position object instead of FEN string
+          const positionObj = window.Chessboard.fenToObj(fens[i]);
+          board.position(positionObj);
 
           // Show eval: before vs after in pawns (2 decimal places), or mate
           function cpToDisplay(cp) {
@@ -116,7 +119,6 @@
             btn.style.marginRight = '8px';
             btn.onclick = function() {
               if (pvState === 'played' && pvIndex > 0) {
-                // Already showing blunder line, go back to start
                 resetToStart();
               } else {
                 showPlayedMove(i);
@@ -154,7 +156,8 @@
       function resetToStart() {
         pvState = null;
         pvIndex = 0;
-        board.position(fens[current]);
+        const positionObj = window.Chessboard.fenToObj(fens[current]);
+        board.position(positionObj);
       }
 
       function showPlayedMove(i) {
@@ -176,6 +179,8 @@
       }
 
       function updatePvNav(i) {
+        if (!meta) return;
+        
         // Remove existing PV nav
         const existing = meta.querySelector('.pv-nav');
         if (existing) existing.remove();
@@ -236,7 +241,8 @@
             if (!result) break;
           }
         }
-        board.position(chess.fen());
+        const positionObj = window.Chessboard.fenToObj(chess.fen());
+        board.position(positionObj);
       }
 
       function escapeHtml(s) {
