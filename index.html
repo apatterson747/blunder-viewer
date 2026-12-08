@@ -79,8 +79,9 @@
           if (board) {
             board.destroy();
           }
+          // Create board with empty position first, then set position (workaround for FEN parsing bugs)
           board = Chessboard(boardDiv.id, { 
-            position: fens[i], 
+            position: 'start', 
             showNotation: true,
             pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
             orientation: orientation,
@@ -88,6 +89,7 @@
             snapbackSpeed: 200,
             snapSpeed: 100
           });
+          board.position(fens[i]);
 
           // Show eval: before vs after in pawns (2 decimal places), or mate
           function cpToDisplay(cp) {
@@ -144,7 +146,8 @@
           // Initialize PV nav for this blunder
           updatePvNav(i);
         } catch (e) {
-          boardDiv.textContent = 'Invalid FEN: ' + fens[i];
+          console.error('Chessboard error for FEN:', fens[i], e);
+          boardDiv.textContent = 'Board error: ' + e.message;
         }
       }
 
