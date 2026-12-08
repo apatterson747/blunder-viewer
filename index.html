@@ -64,10 +64,15 @@
         cardsEl.appendChild(card);
 
         try {
+          // Determine board orientation from FEN (whose turn it is)
+          const chess = new Chess(fens[i]);
+          const orientation = chess.turn() === 'w' ? 'white' : 'black';
+          
           Chessboard(boardDiv.id, { 
             position: fens[i], 
             showNotation: true,
-            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png'
+            pieceTheme: 'https://chessboardjs.com/img/chesspieces/wikipedia/{piece}.png',
+            orientation: orientation
           });
         } catch (e) {
           boardDiv.textContent = 'Invalid FEN: ' + fens[i];
