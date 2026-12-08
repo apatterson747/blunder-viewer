@@ -165,6 +165,10 @@
       }
 
       function showPlayedMove(i) {
+        // If already showing blunder line, reset first
+        if (pvState === 'played' && pvIndex >= 0) {
+          resetToStart();
+        }
         const playedMove = played[i];
         const from = playedMove.slice(0, 2);
         const to = playedMove.slice(2, 4);
@@ -175,6 +179,10 @@
       }
 
       function showBestMove(i) {
+        // If already showing best line, reset first
+        if (pvState === 'best' && pvIndex >= 0) {
+          resetToStart();
+        }
         const bestMove = best[i];
         const from = bestMove.slice(0, 2);
         const to = bestMove.slice(2, 4);
@@ -214,7 +222,7 @@
 
         const label = document.createElement('span');
         label.className = 'pv-label';
-        label.textContent = 'Move ' + pvIndex + ' / ' + pvLine.length;
+        label.textContent = 'Move ' + (pvIndex + 1) + ' / ' + pvLine.length;
         navDiv.appendChild(label);
 
         const nextBtn = document.createElement('button');
