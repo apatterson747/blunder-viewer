@@ -60,6 +60,10 @@
       let pvIndex = 0; // current step in PV line
 
       function render(i) {
+        // Reset PV state when switching blunders
+        pvState = null;
+        pvIndex = 0;
+        
         cardsEl.innerHTML = '';
         const card = document.createElement('div');
         card.className = 'card';
