@@ -132,12 +132,9 @@
             btn.style.marginTop = '8px';
             btn.style.marginRight = '8px';
             btn.onclick = function() {
-              if (pvState === 'played' && pvIndex > 0) {
-                resetToStart();
-              } else {
-                showPlayedMove(i);
-              }
-              updatePvNav(i);
+              // Always reset to original FEN first when clicking this button
+              resetToStart();
+              showPlayedMove(i);
             };
             meta.appendChild(btn);
           }
@@ -149,12 +146,9 @@
             btn.textContent = 'Show Best Move';
             btn.style.marginTop = '8px';
             btn.onclick = function() {
-              if (pvState === 'best' && pvIndex > 0) {
-                resetToStart();
-              } else {
-                showBestMove(i);
-              }
-              updatePvNav(i);
+              // Always reset to original FEN first when clicking this button
+              resetToStart();
+              showBestMove(i);
             };
             meta.appendChild(btn);
           }
@@ -175,10 +169,6 @@
       }
 
       function showPlayedMove(i) {
-        // If already showing blunder line, reset first
-        if (pvState === 'played' && pvIndex >= 0) {
-          resetToStart();
-        }
         const playedMove = played[i];
         const from = playedMove.slice(0, 2);
         const to = playedMove.slice(2, 4);
@@ -189,10 +179,6 @@
       }
 
       function showBestMove(i) {
-        // If already showing best line, reset first
-        if (pvState === 'best' && pvIndex >= 0) {
-          resetToStart();
-        }
         const bestMove = best[i];
         const from = bestMove.slice(0, 2);
         const to = bestMove.slice(2, 4);
