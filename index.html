@@ -172,7 +172,8 @@
         const to = playedMove.slice(2, 4);
         board.move(from + '-' + to);
         pvState = 'played';
-        pvIndex = 1; // move 1 = the played move itself
+        pvIndex = 0; // 0 = after played move, before any PV moves
+        updatePvNav(i);
       }
 
       function showBestMove(i) {
@@ -181,7 +182,8 @@
         const to = bestMove.slice(2, 4);
         board.move(from + '-' + to);
         pvState = 'best';
-        pvIndex = 1;
+        pvIndex = 0; // 0 = after best move, before any PV moves
+        updatePvNav(i);
       }
 
       function updatePvNav(i) {
@@ -202,9 +204,9 @@
 
         const prevBtn = document.createElement('button');
         prevBtn.textContent = '← Prev';
-        prevBtn.disabled = pvIndex <= 1;
+        prevBtn.disabled = pvIndex <= 0;
         prevBtn.onclick = function() {
-          if (pvIndex > 1) {
+          if (pvIndex > 0) {
             pvIndex--;
             applyPvStep(i);
             updatePvNav(i);
@@ -236,19 +238,28 @@
       function applyPvStep(i) {
         console.log('applyPvStep called, pvState:', pvState, 'pvIndex:', pvIndex);
         const pvLine = pvState === 'played' ? pvPlayed[i] : pvBest[i];
-        if (!pvLine || pvIndex < 1 || pvIndex > pvLine.length) {
+        if (!pvLine || pvIndex < 0 || pvIndex > pvLine.length) {
           console.log('applyPvStep: early return, pvLine:', pvLine, 'pvIndex:', pvIndex);
           return;
         }
 
-        // Reconstruct position from FEN + first pvIndex moves
+        // Reconstruct: start from FEN, apply first move (best/played), then pvIndex PV moves
         const chess = new Chess(fens[i]);
+        
+        // Apply the first move (best or played)
+        const firstMove = pvState === 'played' ? played[i] : best[i];
+        if (firstMove && firstMove.length >= 4) {
+          const from = firstMove.slice(0, 2);
+          const to = firstMove.slice(2, 4);
+          chess.move({ from: from, to: to });
+        }
+        
+        // Apply PV moves up to pvIndex
         for (let j = 0; j < pvIndex; j++) {
           const move = pvLine[j];
           if (move && move.length >= 4) {
             const from = move.slice(0, 2);
             const to = move.slice(2, 4);
-            // chess.js accepts move object with from/to, not LAN string
             const result = chess.move({ from: from, to: to });
             if (!result) {
               console.log('chess.move failed for:', move);
