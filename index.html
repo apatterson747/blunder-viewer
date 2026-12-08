@@ -84,16 +84,22 @@
             snapSpeed: 100
           });
 
-          // Show eval: before vs after in pawns (2 decimal places)
-          function cpToPawns(cp) {
+          // Show eval: before vs after in pawns (2 decimal places), or mate
+          function cpToDisplay(cp) {
+            const abs = Math.abs(cp);
+            if (abs >= 9900) {
+              // Mate score: 10000 - N for mate in N, -10000 - N for mate in -N
+              const mateIn = cp > 0 ? 10000 - cp : -10000 - cp;
+              return 'M' + mateIn;
+            }
             return (cp / 100).toFixed(2);
           }
-          const beforePawns = cpToPawns(parseInt(evalBefore[i] || '0', 10));
-          const afterPawns = cpToPawns(parseInt(evalAfter[i] || '0', 10));
-          const dropPawns = cpToPawns(parseInt(evals[i] || '0', 10));
+          const beforeDisp = cpToDisplay(parseInt(evalBefore[i] || '0', 10));
+          const afterDisp = cpToDisplay(parseInt(evalAfter[i] || '0', 10));
+          const dropDisp = cpToDisplay(parseInt(evals[i] || '0', 10));
           
           meta.innerHTML =
-            '<div><b>Eval:</b> ' + beforePawns + ' → ' + afterPawns + ' (drop: ' + dropPawns + ')</div>';
+            '<div><b>Eval:</b> ' + beforeDisp + ' → ' + afterDisp + ' (drop: ' + dropDisp + ')</div>';
 
           // Add "Show Blunder" button if there's a played move
           const playedMove = played[i];
