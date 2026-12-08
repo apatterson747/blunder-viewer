@@ -122,7 +122,6 @@
             btn.style.marginTop = '8px';
             btn.style.marginRight = '8px';
             btn.onclick = function() {
-              console.log('Show Blunder clicked, pvState:', pvState, 'pvIndex:', pvIndex);
               if (pvState === 'played' && pvIndex > 0) {
                 resetToStart();
               } else {
@@ -140,7 +139,6 @@
             btn.textContent = 'Show Best Move';
             btn.style.marginTop = '8px';
             btn.onclick = function() {
-              console.log('Show Best Move clicked, pvState:', pvState, 'pvIndex:', pvIndex);
               if (pvState === 'best' && pvIndex > 0) {
                 resetToStart();
               } else {
@@ -223,7 +221,6 @@
         nextBtn.textContent = 'Next →';
         nextBtn.disabled = pvIndex >= pvLine.length;
         nextBtn.onclick = function() {
-          console.log('Next clicked, pvIndex:', pvIndex, 'pvLine.length:', pvLine.length);
           if (pvIndex < pvLine.length) {
             pvIndex++;
             applyPvStep(i);
@@ -236,10 +233,8 @@
       }
 
       function applyPvStep(i) {
-        console.log('applyPvStep called, pvState:', pvState, 'pvIndex:', pvIndex);
         const pvLine = pvState === 'played' ? pvPlayed[i] : pvBest[i];
         if (!pvLine || pvIndex < 0 || pvIndex > pvLine.length) {
-          console.log('applyPvStep: early return, pvLine:', pvLine, 'pvIndex:', pvIndex);
           return;
         }
 
@@ -262,7 +257,6 @@
             const to = move.slice(2, 4);
             const result = chess.move({ from: from, to: to });
             if (!result) {
-              console.log('chess.move failed for:', move);
               break;
             }
           }
