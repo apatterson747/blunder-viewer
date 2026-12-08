@@ -22,7 +22,7 @@
   <h1>Blunder Viewer</h1>
   <div id="nav" class="nav"></div>
   <div id="cards"></div>
-  <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...</div>
+  <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...&evalBefore[]=...&evalAfter[]=...</div>
 
   <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"></script>
@@ -34,6 +34,8 @@
       const played = params.getAll('played[]');
       const best = params.getAll('best[]');
       const evals = params.getAll('eval[]');
+      const evalBefore = params.getAll('evalBefore[]');
+      const evalAfter = params.getAll('evalAfter[]');
       const count = fens.length;
 
       const cardsEl = document.getElementById('cards');
@@ -82,8 +84,16 @@
             snapSpeed: 100
           });
 
-          // Only show eval drop
-          meta.innerHTML = '<div><b>Eval drop:</b> ' + escapeHtml(evals[i] || '') + '</div>';
+          // Show eval: before vs after in pawns (2 decimal places)
+          function cpToPawns(cp) {
+            return (cp / 100).toFixed(2);
+          }
+          const beforePawns = cpToPawns(parseInt(evalBefore[i] || '0', 10));
+          const afterPawns = cpToPawns(parseInt(evalAfter[i] || '0', 10));
+          const dropPawns = cpToPawns(parseInt(evals[i] || '0', 10));
+          
+          meta.innerHTML =
+            '<div><b>Eval:</b> ' + beforePawns + ' → ' + afterPawns + ' (drop: ' + dropPawns + ')</div>';
 
           // Add "Show Blunder" button if there's a played move
           const playedMove = played[i];
