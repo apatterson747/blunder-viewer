@@ -15,14 +15,17 @@
     .meta div { margin: 2px 0; }
     .nav { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
     button { padding: 6px 12px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .empty { text-align: center; color: #666; margin-top: 40px; }
+    .pv-nav { display: flex; gap: 8px; justify-content: center; margin: 8px 0; }
+    .pv-label { align-self: center; font-size: .85rem; color: #555; }
   </style>
 </head>
 <body>
   <h1>Blunder Viewer</h1>
   <div id="nav" class="nav"></div>
   <div id="cards"></div>
-  <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...&evalBefore[]=...&evalAfter[]=...</div>
+  <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...&evalBefore[]=...&evalAfter[]=...&pvPlayed[]=...&pvBest[]=...</div>
 
   <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"></script>
@@ -36,6 +39,8 @@
       const evals = params.getAll('eval[]');
       const evalBefore = params.getAll('evalBefore[]');
       const evalAfter = params.getAll('evalAfter[]');
+      const pvPlayed = params.getAll('pvPlayed[]').map(s => s.split(' ').filter(Boolean));
+      const pvBest = params.getAll('pvBest[]').map(s => s.split(' ').filter(Boolean));
       const count = fens.length;
 
       const cardsEl = document.getElementById('cards');
@@ -49,6 +54,10 @@
       let current = 0;
       let board = null;
 
+      // State for PV navigation
+      let pvState = null; // null, 'played', or 'best'
+      let pvIndex = 0; // current step in PV line
+
       function render(i) {
         cardsEl.innerHTML = '';
         const card = document.createElement('div');
@@ -59,10 +68,6 @@
         card.appendChild(boardDiv);
         const meta = document.createElement('div');
         meta.className = 'meta';
-        meta.innerHTML =
-          '<div><b>Played:</b> ' + escapeHtml(played[i] || '') + '</div>' +
-          '<div><b>Best:</b> ' + escapeHtml(best[i] || '') + '</div>' +
-          '<div><b>Eval drop:</b> ' + escapeHtml(evals[i] || '') + '</div>';
         card.appendChild(meta);
         cardsEl.appendChild(card);
 
@@ -88,7 +93,6 @@
           function cpToDisplay(cp) {
             const abs = Math.abs(cp);
             if (abs >= 9900) {
-              // Mate score: 10000 - N for mate in N, -10000 - N for mate in -N
               const mateIn = cp > 0 ? 10000 - cp : -10000 - cp;
               return 'M' + mateIn;
             }
@@ -108,19 +112,14 @@
             btn.textContent = 'Show Blunder';
             btn.style.marginTop = '8px';
             btn.style.marginRight = '8px';
-            let showingBlunder = false;
             btn.onclick = function() {
-              const from = playedMove.slice(0, 2);
-              const to = playedMove.slice(2, 4);
-              if (!showingBlunder) {
-                board.move(from + '-' + to);
-                btn.textContent = 'Hide Blunder';
-                showingBlunder = true;
+              if (pvState === 'played' && pvIndex > 0) {
+                // Already showing blunder line, go back to start
+                resetToStart();
               } else {
-                board.position(fens[i]);
-                btn.textContent = 'Show Blunder';
-                showingBlunder = false;
+                showPlayedMove(i);
               }
+              updatePvNav(i);
             };
             meta.appendChild(btn);
           }
@@ -131,25 +130,110 @@
             const btn = document.createElement('button');
             btn.textContent = 'Show Best Move';
             btn.style.marginTop = '8px';
-            let showingBest = false;
             btn.onclick = function() {
-              const from = bestMove.slice(0, 2);
-              const to = bestMove.slice(2, 4);
-              if (!showingBest) {
-                board.move(from + '-' + to);
-                btn.textContent = 'Hide Best Move';
-                showingBest = true;
+              if (pvState === 'best' && pvIndex > 0) {
+                resetToStart();
               } else {
-                board.position(fens[i]);
-                btn.textContent = 'Show Best Move';
-                showingBest = false;
+                showBestMove(i);
               }
+              updatePvNav(i);
             };
             meta.appendChild(btn);
           }
+
+          // Initialize PV nav for this blunder
+          updatePvNav(i);
         } catch (e) {
           boardDiv.textContent = 'Invalid FEN: ' + fens[i];
         }
+      }
+
+      function resetToStart() {
+        pvState = null;
+        pvIndex = 0;
+        board.position(fens[current]);
+      }
+
+      function showPlayedMove(i) {
+        const playedMove = played[i];
+        const from = playedMove.slice(0, 2);
+        const to = playedMove.slice(2, 4);
+        board.move(from + '-' + to);
+        pvState = 'played';
+        pvIndex = 1; // move 1 = the played move itself
+      }
+
+      function showBestMove(i) {
+        const bestMove = best[i];
+        const from = bestMove.slice(0, 2);
+        const to = bestMove.slice(2, 4);
+        board.move(from + '-' + to);
+        pvState = 'best';
+        pvIndex = 1;
+      }
+
+      function updatePvNav(i) {
+        // Remove existing PV nav
+        const existing = meta.querySelector('.pv-nav');
+        if (existing) existing.remove();
+
+        const pvLine = pvState === 'played' ? pvPlayed[i] : (pvState === 'best' ? pvBest[i] : null);
+        
+        if (!pvLine || pvLine.length === 0) {
+          return;
+        }
+
+        const navDiv = document.createElement('div');
+        navDiv.className = 'pv-nav';
+
+        const prevBtn = document.createElement('button');
+        prevBtn.textContent = '← Prev';
+        prevBtn.disabled = pvIndex <= 1;
+        prevBtn.onclick = function() {
+          if (pvIndex > 1) {
+            pvIndex--;
+            applyPvStep(i);
+            updatePvNav(i);
+          }
+        };
+        navDiv.appendChild(prevBtn);
+
+        const label = document.createElement('span');
+        label.className = 'pv-label';
+        label.textContent = 'Move ' + pvIndex + ' / ' + pvLine.length;
+        navDiv.appendChild(label);
+
+        const nextBtn = document.createElement('button');
+        nextBtn.textContent = 'Next →';
+        nextBtn.disabled = pvIndex >= pvLine.length;
+        nextBtn.onclick = function() {
+          if (pvIndex < pvLine.length) {
+            pvIndex++;
+            applyPvStep(i);
+            updatePvNav(i);
+          }
+        };
+        navDiv.appendChild(nextBtn);
+
+        meta.appendChild(navDiv);
+      }
+
+      function applyPvStep(i) {
+        const pvLine = pvState === 'played' ? pvPlayed[i] : pvBest[i];
+        if (!pvLine || pvIndex < 1 || pvIndex > pvLine.length) return;
+
+        // Reconstruct position from FEN + first pvIndex moves
+        const chess = new Chess(fens[i]);
+        for (let j = 0; j < pvIndex; j++) {
+          const move = pvLine[j];
+          if (move && move.length >= 4) {
+            const from = move.slice(0, 2);
+            const to = move.slice(2, 4);
+            const result = chess.move(from + '-' + to);
+            if (!result) break;
+          }
+        }
+        board.position(chess.fen());
       }
 
       function escapeHtml(s) {
