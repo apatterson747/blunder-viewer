@@ -241,7 +241,8 @@
           if (move && move.length >= 4) {
             const from = move.slice(0, 2);
             const to = move.slice(2, 4);
-            const result = chess.move(from + '-' + to);
+            // chess.js accepts move object with from/to, not LAN string
+            const result = chess.move({ from: from, to: to });
             if (!result) break;
           }
         }
