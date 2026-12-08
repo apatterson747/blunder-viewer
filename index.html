@@ -132,9 +132,13 @@
             btn.style.marginTop = '8px';
             btn.style.marginRight = '8px';
             btn.onclick = function() {
-              // Always reset to original FEN first when clicking this button
-              resetToStart();
-              showPlayedMove(i);
+              // Toggle: if already showing blunder, just reset to original FEN
+              if (pvState === 'played') {
+                resetToStart();
+              } else {
+                resetToStart();
+                showPlayedMove(i);
+              }
             };
             meta.appendChild(btn);
           }
@@ -146,9 +150,13 @@
             btn.textContent = 'Show Best Move';
             btn.style.marginTop = '8px';
             btn.onclick = function() {
-              // Always reset to original FEN first when clicking this button
-              resetToStart();
-              showBestMove(i);
+              // Toggle: if already showing best move, just reset to original FEN
+              if (pvState === 'best') {
+                resetToStart();
+              } else {
+                resetToStart();
+                showBestMove(i);
+              }
             };
             meta.appendChild(btn);
           }
