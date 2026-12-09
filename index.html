@@ -35,7 +35,7 @@
   <h1>Blunder Viewer</h1>
   <div id="nav" class="nav"></div>
   <div id="cards"></div>
-  <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...&evalBefore[]=...&evalAfter[]=...&pvPlayed[]=...&pvBest[]=...</div>
+    <div id="empty" class="empty" style="display:none">No blunders to display. Add query parameters: ?fen[]=...&played[]=...&best[]=...&eval[]=...&evalBefore[]=...&evalAfter[]=...&pvPlayed[]=...&pvBest[]=...&time[]=...&tc[]=...</div>
 
   <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"></script>
@@ -51,6 +51,8 @@
       const evalAfter = params.getAll('evalAfter[]');
       const pvPlayed = params.getAll('pvPlayed[]').map(s => s.split(' ').filter(Boolean));
       const pvBest = params.getAll('pvBest[]').map(s => s.split(' ').filter(Boolean));
+      const gameTimes = params.getAll('time[]');
+      const timeControls = params.getAll('tc[]');
       const count = fens.length;
 
       const cardsEl = document.getElementById('cards');
@@ -122,7 +124,8 @@
           const dropDisp = cpToDisplay(parseInt(evals[i] || '0', 10));
           
           meta.innerHTML =
-            '<div><b>Eval:</b> ' + beforeDisp + ' → ' + afterDisp + ' (drop: ' + dropDisp + ')</div>';
+            '<div><b>Eval:</b> ' + beforeDisp + ' → ' + afterDisp + ' (drop: ' + dropDisp + ')</div>'
+            + '<div><b>Time:</b> ' + escapeHtml(gameTimes[i] || '-') + '  <b>TC:</b> ' + escapeHtml(timeControls[i] || '-') + '</div>';
 
           // Add "Show Blunder" button if there's a played move
           const playedMove = played[i];
